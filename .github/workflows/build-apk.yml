@@ -22,6 +22,22 @@ jobs:
           yes | "$SDKM" --licenses > /dev/null || true
           "$SDKM" --install "ndk;27.2.12479018" "cmake;3.22.1" || true
 
+      - name: Get whisper.cpp
+        run: |
+          git clone --depth 1 --branch v1.9.6 https://github.com/ggml-org/whisper.cpp app/src/main/cpp/whisper.cpp
+          cd app/src/main/cpp
+          python3 - <<'PY'
+          p = "CMakeLists.txt"
+          s = open(p).read()
+          start = s.find("if (WHISPER_SOURCE_DIR)")
+          end = s.find("FetchContent_MakeAvailable(whisper)")
+          if start != -1 and end != -1 and "add_subdirectory" not in s:
+              end = s.find("\n", end) + 1
+              s = s[:start] + 'add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/whisper.cpp whisper-build)\n' + s[end:]
+              open(p, "w").write(s)
+          print(s)
+          PY
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
